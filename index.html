@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pengelolaan Data Atribut Web GIS - Transportasi Surabaya</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Web GIS Data Atribut Transportasi Surabaya</h1>
+      <p>Pertemuan 11 — Pembentukan & Pengelolaan Data Atribut (CRUD + LocalStorage)</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-export-json" type="button" class="secondary">Export JSON</button>
+      <button id="btn-reset-data" type="button" class="danger-outline">Reset Data Awal</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard Ringkasan -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span>Total Lokasi</span>
+        <strong id="stat-total">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Stasiun Kereta Api</span>
+        <strong id="stat-rail">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Terminal / Transit</span>
+        <strong id="stat-transit">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Status Aktif</span>
+        <strong id="stat-active">0</strong>
+      </div>
+    </section>
+
+    <!-- Area Peta & Form CRUD -->
+    <section class="top-grid">
+      <div class="card map-card">
+        <div class="card-header">
+          <h2>Peta Digital Lokasi Transportasi</h2>
+          <span class="hint">Klik peta untuk mengisi koordinat Lat/Lng otomatis ke form</span>
+        </div>
+        <div id="map" aria-label="Peta Transportasi Surabaya"></div>
+      </div>
+
+      <div class="card form-card">
+        <div class="card-header">
+          <h2 id="form-title">Tambah Data Lokasi Baru</h2>
+          <span class="badge" id="form-mode-badge">Create</span>
+        </div>
+        <form id="attribute-form" class="crud-form">
+          <input type="hidden" id="field-id" />
+
+          <div class="form-group">
+            <label for="field-nama">Nama Lokasi / Halte / Stasiun *</label>
+            <input type="text" id="field-nama" placeholder="Contoh: Stasiun Gubeng" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-kategori">Kategori Transportasi *</label>
+              <select id="field-kategori" required>
+                <option value="Stasiun Kereta Api">Stasiun Kereta Api</option>
+                <option value="Terminal / Transit">Terminal / Transit</option>
+                <option value="Terminal Antarkota">Terminal Antarkota</option>
+                <option value="Halte Bus / Feeder">Halte Bus / Feeder</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="field-status">Status *</label>
+              <select id="field-status" required>
+                <option value="Aktif">Aktif</option>
+                <option value="Dalam Renovasi">Dalam Renovasi</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="field-rute">Rute / Koridor Layanan *</label>
+            <input type="text" id="field-rute" placeholder="Contoh: Komuter SBY–SDA / R1" required />
+          </div>
+
+          <div class="form-group">
+            <label for="field-alamat">Alamat Lengkap *</label>
+            <input type="text" id="field-alamat" placeholder="Jl. ..." required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-lat">Latitude *</label>
+              <input type="number" step="any" id="field-lat" placeholder="-7.2654" required />
+            </div>
+            <div class="form-group">
+              <label for="field-lng">Longitude *</label>
+              <input type="number" step="any" id="field-lng" placeholder="112.7524" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="field-keterangan">Keterangan / Fasilitas</label>
+            <textarea id="field-keterangan" rows="2" placeholder="Deskripsi singkat fasilitas lokasi..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-submit">Simpan Data</button>
+            <button type="button" id="btn-cancel" class="secondary">Batal</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Area Tabel Data Atribut + Pencarian & Filter -->
+    <section class="card table-card">
+      <div class="table-toolbar">
+        <h2>Tabel Data Atribut Objek Geografis (<span id="table-count">0</span>)</h2>
+        <div class="filters">
+          <input type="text" id="search-input" placeholder="Cari nama, rute, atau alamat..." />
+          <select id="filter-kategori">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Stasiun Kereta Api">Stasiun Kereta Api</option>
+            <option value="Terminal / Transit">Terminal / Transit</option>
+            <option value="Terminal Antarkota">Terminal Antarkota</option>
+            <option value="Halte Bus / Feeder">Halte Bus / Feeder</option>
+          </select>
+          <select id="filter-status">
+            <option value="ALL">Semua Status</option>
+            <option value="Aktif">Aktif</option>
+            <option value="Dalam Renovasi">Dalam Renovasi</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nama Lokasi</th>
+              <th>Kategori</th>
+              <th>Rute / Koridor</th>
+              <th>Alamat</th>
+              <th>Status</th>
+              <th>Koordinat (Lat, Lng)</th>
+              <th>Keterangan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="attribute-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    Dibuat oleh <strong>Feressa Priscilla Horman</strong> • Praktikum Web GIS Pertemuan 11 • Penyimpanan Lokal (LocalStorage)
+  </footer>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="script.js"></script>
+</body>
+</html>
